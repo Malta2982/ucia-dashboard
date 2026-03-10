@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UCIA — Unidade Central de Inteligência Artificial</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060a10;
+    --surface: #0d1520;
+    --card: #111c2e;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: rgba(255,255,255,0.06);
+    --glow: rgba(0, 212, 255, 0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* GRID BG */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(6,10,16,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: 0.05em;
+  }
+
+  .nav-brand .dot {
+    width: 8px; height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .nav-tab {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    padding: 6px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .nav-tab:hover, .nav-tab.active {
+    color: var(--text);
+    background: rgba(255,255,255,0.07);
+  }
+
+  .nav-tab.active { color: var(--accent); }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--accent3);
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.2);
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+
+  /* PAGES */
+  .page { display: none; padding-top: 64px; min-height: 100vh; position: relative; z-index: 1; }
+  .page.active { display: block; }
+
+  /* HERO */
+  .hero {
+    padding: 5rem 2rem 3rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .hero-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hero-label::before {
+    content: '';
+    width: 24px; height: 1px;
+    background: var(--accent);
+  }
+
+  h1.hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+  }
+
+  h1.hero-title span {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 1.05rem;
+    color: var(--muted);
+    max-width: 560px;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+  /* KPI CARDS */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    max-width: 1100px;
+    margin: 0 auto 3rem;
+    padding: 0 2rem;
+  }
+
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--kpi-color, var(--accent));
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255,255,255,0.12);
+  }
+
+  .kpi-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.75rem;
+  }
+
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+    color: var(--kpi-color, var(--accent));
+  }
+
+  .kpi-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .kpi-delta {
+    font-size: 0.78rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 0.5rem;
+  }
+
+  .delta-pos { background: rgba(16,185,129,0.12); color: var(--accent3); }
+  .delta-neg { background: rgba(245,158,11,0.12); color: var(--warn); }
+
+  /* SECTION */
+  .section {
+    max-width: 1100px;
+    margin: 0 auto 3rem;
+    padding: 0 2rem;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.2rem;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ARCH GRID */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .arch-step {
+    background: var(--card);
+    padding: 1.5rem;
+    position: relative;
+  }
+
+  .arch-step-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 0.75rem;
+  }
+
+  .arch-icon {
+    font-size: 1.8rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .arch-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+    color: var(--accent);
+  }
+
+  .arch-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* TIMELINE */
+  .timeline {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+  }
+
+  .timeline-phase {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+
+  .timeline-phase:hover { border-color: rgba(0,212,255,0.2); }
+
+  .phase-num {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .phase-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .phase-duration {
+    font-size: 0.8rem;
+    color: var(--accent);
+    margin-bottom: 1rem;
+    font-weight: 500;
+  }
+
+  .phase-items {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .phase-items li {
+    font-size: 0.82rem;
+    color: var(--muted);
+    padding-left: 1rem;
+    position: relative;
+  }
+
+  .phase-items li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 0.75rem;
+  }
+
+  /* FINANCE TABLE */
+  .finance-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .finance-table th {
+    text-align: left;
+    padding: 10px 16px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .finance-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .finance-table tr:last-child td {
+    border-bottom: none;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .finance-table tr:hover:not(:last-child) td {
+    background: rgba(255,255,255,0.02);
+  }
+
+  /* SECURITY CARDS */
+  .security-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .security-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .security-icon {
+    font-size: 1.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .security-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 0.5rem;
+    color: var(--text);
+  }
+
+  .security-desc {
+    font-size: 0.83rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  /* ROI COMPARISON */
+  .roi-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  .roi-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+
+  .roi-block.highlight {
+    border-color: rgba(0,212,255,0.2);
+    background: linear-gradient(135deg, rgba(0,212,255,0.03), var(--card));
+  }
+
+  .roi-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .roi-amount {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 800;
+    margin-bottom: 0.25rem;
+  }
+
+  .roi-amount.red { color: #ef4444; }
+  .roi-amount.green { color: var(--accent3); }
+
+  .roi-detail {
+    font-size: 0.83rem;
+    color: var(--muted);
+  }
+
+  /* BAR CHART */
+  .bar-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    height: 160px;
+    padding: 0 0 1rem;
+    margin-top: 1rem;
+  }
+
+  .bar-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .bar-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .bar-fill {
+    width: 100%;
+    border-radius: 4px 4px 0 0;
+    transition: height 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .bar-fill.blue { background: linear-gradient(180deg, var(--accent), rgba(0,212,255,0.4)); }
+  .bar-fill.green { background: linear-gradient(180deg, var(--accent3), rgba(16,185,129,0.4)); }
+  .bar-fill.red { background: linear-gradient(180deg, #ef4444, rgba(239,68,68,0.4)); }
+
+  .bar-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* TECH STACK */
+  .tech-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tech-tag {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: var(--card);
+    transition: all 0.2s;
+  }
+
+  .tech-tag:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* PROGRESS */
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  /* TEAM TABLE */
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .team-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+  }
+
+  .team-avatar {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .team-role {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .team-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 4px;
+  }
+
+  .team-cost {
+    font-size: 0.82rem;
+    color: var(--accent3);
+  }
+
+  /* FOOTER */
+  .footer {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    .arch-grid, .timeline, .security-grid, .roi-split, .team-grid {
+      grid-template-columns: 1fr;
+    }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    h1.hero-title { font-size: 2rem; }
+    .nav-tabs { display: none; }
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate { animation: fadeUp 0.5s ease both; }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+
+  /* TOOLTIP */
+  [data-tip] { position: relative; cursor: default; }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.75rem;
+    padding: 5px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  [data-tip]:hover::after { opacity: 1; }
+
+  .tag-highlight {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .tag-highlight.cyan { background: rgba(0,212,255,0.1); color: var(--accent); }
+  .tag-highlight.green { background: rgba(16,185,129,0.1); color: var(--accent3); }
+  .tag-highlight.purple { background: rgba(124,58,237,0.1); color: #a78bfa; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">
+    <div class="dot"></div>
+    UCIA
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('overview')">Visão Geral</button>
+    <button class="nav-tab" onclick="showPage('arquitetura')">Arquitetura</button>
+    <button class="nav-tab" onclick="showPage('roadmap')">Roadmap</button>
+    <button class="nav-tab" onclick="showPage('financeiro')">Financeiro</button>
+    <button class="nav-tab" onclick="showPage('governanca')">Governança</button>
+  </div>
+  <div class="status-badge">
+    <span>●</span> Projeto em aprovação
+  </div>
+</nav>
+
+<!-- PAGE: OVERVIEW -->
+<div class="page active" id="page-overview">
+  <div class="hero animate">
+    <div class="hero-label">Projeto Estratégico · 2025</div>
+    <h1 class="hero-title">
+      Unidade Central de<br><span>Inteligência Artificial</span>
+    </h1>
+    <p class="hero-sub">
+      Transformando operação manual em capacidade tecnológica escalável. De 20 analistas e 6.600 tickets/mês para 40.000 tickets com custo fixo.
+    </p>
+    <div class="tech-tags">
+      <span class="tech-tag">GPT-4o-mini</span>
+      <span class="tech-tag">LangGraph</span>
+      <span class="tech-tag">Playwright</span>
+      <span class="tech-tag">Computer Vision</span>
+      <span class="tech-tag">AWS VPC</span>
+      <span class="tech-tag">Microsoft Graph API</span>
+      <span class="tech-tag">OAuth 2.0</span>
+      <span class="tech-tag">RAG</span>
+      <span class="tech-tag">SQLite/PostgreSQL</span>
+    </div>
+  </div>
+
+  <div class="kpi-grid animate delay-1">
+    <div class="kpi-card" style="--kpi-color: #00d4ff">
+      <div class="kpi-label">Capacidade Alvo</div>
+      <div class="kpi-value">40k</div>
+      <div class="kpi-sub">tickets/mês processados pela IA</div>
+      <span class="kpi-delta delta-pos">↑ 506% vs. atual</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #10b981">
+      <div class="kpi-label">Economia Mensal</div>
+      <div class="kpi-value">R$3k</div>
+      <div class="kpi-sub">saving imediato no OPEX</div>
+      <span class="kpi-delta delta-pos">Payback no Mês 1</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #f59e0b">
+      <div class="kpi-label">Horas Recuperadas</div>
+      <div class="kpi-value">31.7k</div>
+      <div class="kpi-sub">horas/ano redirecionadas</div>
+      <span class="kpi-delta delta-pos">18 analistas para vendas</span>
+    </div>
+    <div class="kpi-card" style="--kpi-color: #7c3aed">
+      <div class="kpi-label">Saving (40k tickets)</div>
+      <div class="kpi-value">R$403k</div>
+      <div class="kpi-sub">economia/mês vs. headcount</div>
+      <span class="kpi-delta delta-pos">Escala exponencial</span>
+    </div>
+  </div>
+
+  <div class="section animate delay-2">
+    <div class="section-header">
+      <div class="section-title">Comparativo Operacional</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="roi-split">
+      <div class="roi-block">
+        <div class="roi-label">⚡ Modelo Atual (Manual)</div>
+        <div class="roi-amount red">R$80.000</div>
+        <div class="roi-detail">/mês · 20 analistas · 6.600 tickets · custo variável com headcount · risco de turnover · limitado por pessoas</div>
+        <div class="bar-chart" style="height:100px; margin-top: 1rem;">
+          <div class="bar-item">
+            <div class="bar-value">20</div>
+            <div class="bar-fill red" style="height:80%"></div>
+            <div class="bar-label">Analistas</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-value">6.6k</div>
+            <div class="bar-fill red" style="height:16%"></div>
+            <div class="bar-label">Tickets/mês</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-value">R$80k</div>
+            <div class="bar-fill red" style="height:100%"></div>
+            <div class="bar-label">Custo/mês</div>
+          </div>
+        </div>
+      </div>
+      <div class="roi-block highlight">
+        <div class="roi-label">🚀 Modelo UCIA (Automação)</div>
+        <div class="roi-amount green">R$77.000</div>
+        <div class="roi-detail">/mês · 2 controladores · 40.000 tickets · custo fixo · altamente escalável · sem dependência de headcount</div>
+        <div class="bar-chart" style="height:100px; margin-top: 1rem;">
+          <div class="bar-item">
+            <div class="bar-value">2</div>
+            <div class="bar-fill green" style="height:10%"></div>
+            <div class="bar-label">Controladores</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-value">40k</div>
+            <div class="bar-fill green" style="height:100%"></div>
+            <div class="bar-label">Tickets/mês</div>
+          </div>
+          <div class="bar-item">
+            <div class="bar-value">R$77k</div>
+            <div class="bar-fill green" style="height:96%"></div>
+            <div class="bar-label">Custo/mês</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section animate delay-3">
+    <div class="section-header">
+      <div class="section-title">Elaborado por</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="team-avatar">👩‍💼</div>
+        <div>
+          <div class="team-role">Responsável pelo Projeto</div>
+          <div class="team-title">Tatiana Malta</div>
+          <div class="team-cost">Gestora de Implementação UCIA</div>
+        </div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">🎯</div>
+        <div>
+          <div class="team-role">Destinatário</div>
+          <div class="team-title">Diretoria Executiva</div>
+          <div class="team-cost">Aprovação de Verba e Início do Projeto</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: ARQUITETURA -->
+<div class="page" id="page-arquitetura">
+  <div class="hero">
+    <div class="hero-label">Escopo Técnico</div>
+    <h1 class="hero-title">Arquitetura <span>APA</span></h1>
+    <p class="hero-sub">Agentic Process Automation — diferente do RPA tradicional estático, nossos agentes utilizam LLMs para tomada de decisão dinâmica.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Fluxo de Execução</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="arch-grid">
+      <div class="arch-step">
+        <div class="arch-step-num">01 · INPUT</div>
+        <div class="arch-icon">📥</div>
+        <div class="arch-title">Captura</div>
+        <div class="arch-desc">Agente integrado ao Microsoft Outlook via Graph API. Monitoramento de Inbox, extração e triagem de dados de pedidos em tempo real.</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-step-num">02 · PROCESSING</div>
+        <div class="arch-icon">🧠</div>
+        <div class="arch-title">Processamento</div>
+        <div class="arch-desc">Motor LLM (GPT-4o-mini) interpreta demanda e decide fluxo. LangGraph para orquestração de estado e múltiplos agentes com recuperação de falhas.</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-step-num">03 · EXECUTION</div>
+        <div class="arch-icon">⚙️</div>
+        <div class="arch-title">Ação</div>
+        <div class="arch-desc">Computer Vision + Playwright (Headless) para navegação em sistemas legados. Resiliência contra atualizações via reconhecimento semântico visual.</div>
+      </div>
+      <div class="arch-step">
+        <div class="arch-step-num">04 · OUTPUT</div>
+        <div class="arch-icon">✅</div>
+        <div class="arch-title">Finalização</div>
+        <div class="arch-desc">Protocolo V3E confirma gravação dos dados. Envio automático de confirmação via e-mail. Log completo de auditoria no banco SQLite/PostgreSQL.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Pilares Técnicos</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="security-grid">
+      <div class="security-card">
+        <div class="security-icon">🔗</div>
+        <div class="security-title">Orquestração com LangGraph</div>
+        <div class="security-desc">Grafos de estado gerenciam o fluxo de trabalho entre agentes. Se um agente falha, o orquestrador identifica o ponto de ruptura e aciona protocolo de recuperação ou transbordo humano.</div>
+        <div style="margin-top:1rem">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:4px">
+            <span>Resiliência de falhas</span><span>Alta</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:90%"></div></div>
+        </div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">👁️</div>
+        <div class="security-title">Computer Vision Adaptativa</div>
+        <div class="security-desc">A IA identifica campos por semântica visual, não por código HTML. Garante resiliência total contra atualizações de sistemas legados que quebrariam automações tradicionais.</div>
+        <div style="margin-top:1rem">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:4px">
+            <span>Adaptabilidade</span><span>95%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:95%"></div></div>
+        </div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">🔒</div>
+        <div class="security-title">Gateway de Privacidade (LGPD)</div>
+        <div class="security-desc">Dados PII são filtrados e anonimizados antes do envio para APIs externas. Tráfego de dados é efêmero. Conformidade total com a Lei Geral de Proteção de Dados.</div>
+        <div style="margin-top:1rem">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:4px">
+            <span>Compliance LGPD</span><span>100%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+        </div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">⚡</div>
+        <div class="security-title">Execução Headless Paralela</div>
+        <div class="security-desc">O sistema provisiona instâncias isoladas de navegadores por ticket. Permite processar 20 ou 200 tickets no mesmo segundo, sem colisão de sessões ou conflito de dados.</div>
+        <div style="margin-top:1rem">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:4px">
+            <span>Throughput paralelo</span><span>∞</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:85%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Stack Tecnológico</div>
+      <div class="section-line"></div>
+    </div>
+    <div style="background:var(--card); border:1px solid var(--border); border-radius:12px; padding:1.5rem;">
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:1.5rem;">
+        <div>
+          <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:1rem">Infraestrutura</div>
+          <div class="tech-tags">
+            <span class="tech-tag">AWS VPC</span>
+            <span class="tech-tag">EC2</span>
+            <span class="tech-tag">S3</span>
+            <span class="tech-tag">CloudWatch</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:1rem">IA & Agentes</div>
+          <div class="tech-tags">
+            <span class="tech-tag">GPT-4o-mini</span>
+            <span class="tech-tag">LangGraph</span>
+            <span class="tech-tag">RAG</span>
+            <span class="tech-tag">LLM Gateway</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:1rem">Automação</div>
+          <div class="tech-tags">
+            <span class="tech-tag">Playwright</span>
+            <span class="tech-tag">Computer Vision</span>
+            <span class="tech-tag">Graph API</span>
+            <span class="tech-tag">OAuth 2.0</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:1rem">Dados & Logs</div>
+          <div class="tech-tags">
+            <span class="tech-tag">PostgreSQL</span>
+            <span class="tech-tag">SQLite</span>
+            <span class="tech-tag">Audit Trail</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:1rem">Segurança</div>
+          <div class="tech-tags">
+            <span class="tech-tag">OAuth 2.0</span>
+            <span class="tech-tag">Access Tokens</span>
+            <span class="tech-tag">PII Masking</span>
+            <span class="tech-tag">LGPD</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:1rem">Integrações</div>
+          <div class="tech-tags">
+            <span class="tech-tag">Microsoft Outlook</span>
+            <span class="tech-tag">Graph API</span>
+            <span class="tech-tag">Sistema Admin</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: ROADMAP -->
+<div class="page" id="page-roadmap">
+  <div class="hero">
+    <div class="hero-label">Cronograma</div>
+    <h1 class="hero-title">Roadmap de <span>4 Meses</span></h1>
+    <p class="hero-sub">Da configuração de infraestrutura ao rollout total com monitoramento executivo.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Fases de Implementação</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="timeline">
+      <div class="timeline-phase">
+        <div class="phase-num">Fase 1</div>
+        <div class="phase-title">Setup & Governança</div>
+        <div class="phase-duration">📅 Mês 1 · 30 dias</div>
+        <ul class="phase-items">
+          <li>Provisionamento AWS VPC em nuvem segura</li>
+          <li>Implementação OAuth 2.0 e Tokens de Acesso</li>
+          <li>Scripts de anonimização LGPD</li>
+          <li>Definição de Personas e credenciais dos agentes</li>
+          <li>Rastreabilidade via logs Microsoft</li>
+        </ul>
+        <div style="margin-top:1rem">
+          <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+          <div style="font-size:0.75rem; color: var(--accent3); margin-top:4px">Alicerce pronto → Fase 2</div>
+        </div>
+      </div>
+      <div class="timeline-phase">
+        <div class="phase-num">Fase 2</div>
+        <div class="phase-title">Desenvolvimento PoC</div>
+        <div class="phase-duration">📅 Mês 2 · 60 dias</div>
+        <ul class="phase-items">
+          <li>Monitoramento Inbox via Graph API</li>
+          <li>Agente LLM para triagem de e-mails</li>
+          <li>Treinamento de Computer Vision</li>
+          <li>Navegação Playwright Headless</li>
+          <li>Banco de log de auditoria (SQLite)</li>
+        </ul>
+        <div style="margin-top:1rem">
+          <div class="progress-bar"><div class="progress-fill" style="width:75%"></div></div>
+          <div style="font-size:0.75rem; color: var(--accent); margin-top:4px">PoC validado → Fase 3</div>
+        </div>
+      </div>
+      <div class="timeline-phase">
+        <div class="phase-num">Fase 3</div>
+        <div class="phase-title">Shadow Mode (Piloto)</div>
+        <div class="phase-duration">📅 Mês 3 · 30 dias</div>
+        <ul class="phase-items">
+          <li>Agente V3E de verificação visual</li>
+          <li>Camada Anti-Alucinação + RAG</li>
+          <li>Gestão de threads Outlook</li>
+          <li>IA salva em Drafts para revisão humana</li>
+          <li>Expansão controlada: 50 usuários</li>
+        </ul>
+        <div style="margin-top:1rem">
+          <div class="progress-bar"><div class="progress-fill" style="width:50%"></div></div>
+          <div style="font-size:0.75rem; color: var(--warn); margin-top:4px">50 tickets sem erro → Fase 4</div>
+        </div>
+      </div>
+      <div class="timeline-phase">
+        <div class="phase-num">Fase 4</div>
+        <div class="phase-title">Full Rollout</div>
+        <div class="phase-duration">📅 Mês 4 · Go-Live</div>
+        <ul class="phase-items">
+          <li>Escalonamento total para 200 usuários</li>
+          <li>Envio direto de e-mails de confirmação</li>
+          <li>Dashboard ROI com KPIs em tempo real</li>
+          <li>Taxa de sucesso sem intervenção humana</li>
+          <li>Logs de auditoria e transparência V3E</li>
+        </ul>
+        <div style="margin-top:1rem">
+          <div class="progress-bar"><div class="progress-fill" style="width:25%"></div></div>
+          <div style="font-size:0.75rem; color: var(--muted); margin-top:4px">Entrega final + monitoramento</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Equipe Técnica (OPEX)</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="team-avatar">🤖</div>
+        <div>
+          <div class="team-role">Especialista</div>
+          <div class="team-title">Engenheiro de IA</div>
+          <div class="team-cost">LLMs, LangGraph, RAG, integração de agentes</div>
+        </div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">⚙️</div>
+        <div>
+          <div class="team-role">Especialista</div>
+          <div class="team-title">Engenheiro RPA</div>
+          <div class="team-cost">Playwright, Computer Vision, automação de interface</div>
+        </div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">☁️</div>
+        <div>
+          <div class="team-role">Especialista</div>
+          <div class="team-title">DevOps / Cloud</div>
+          <div class="team-cost">AWS VPC, CI/CD, observabilidade e segurança</div>
+        </div>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">🔐</div>
+        <div>
+          <div class="team-role">Especialista</div>
+          <div class="team-title">Compliance LGPD</div>
+          <div class="team-cost">PII masking, governance, auditoria de dados</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: FINANCEIRO -->
+<div class="page" id="page-financeiro">
+  <div class="hero">
+    <div class="hero-label">Análise Financeira</div>
+    <h1 class="hero-title">Estrutura de <span>Custos & ROI</span></h1>
+    <p class="hero-sub">Viabilidade financeira baseada na substituição de custo variável por custo tecnológico fixo.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">OPEX Mensal — Modelo UCIA</div>
+      <div class="section-line"></div>
+    </div>
+    <div style="background:var(--card); border:1px solid var(--border); border-radius:12px; overflow:hidden;">
+      <table class="finance-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Descrição</th>
+            <th style="text-align:right">Valor Mensal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tag-highlight purple">Equipe TI</span></td>
+            <td>4 Especialistas (IA, RPA, DevOps, LGPD)</td>
+            <td style="text-align:right; font-family:'Syne',sans-serif; font-weight:600">R$ 57.000,00</td>
+          </tr>
+          <tr>
+            <td><span class="tag-highlight cyan">Infra & IA</span></td>
+            <td>Cloud AWS + Consumo de Tokens (GPT)</td>
+            <td style="text-align:right; font-family:'Syne',sans-serif; font-weight:600">R$ 12.000,00</td>
+          </tr>
+          <tr>
+            <td><span class="tag-highlight green">Operação</span></td>
+            <td>2 Controladores Humanos (Monitoramento)</td>
+            <td style="text-align:right; font-family:'Syne',sans-serif; font-weight:600">R$ 8.000,00</td>
+          </tr>
+          <tr>
+            <td colspan="2"><strong>TOTAL — Custo Fixo do Novo Modelo (UCIA)</strong></td>
+            <td style="text-align:right; font-size:1.2rem">R$ 77.000,00</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">ROI por Cenário</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="security-grid">
+      <div class="security-card">
+        <div class="security-icon">💰</div>
+        <div class="security-title">Payback Imediato</div>
+        <div class="security-desc">O projeto se autofinancia desde o primeiro mês de operação plena. O OPEX tecnológico de R$77k substitui uma folha de pagamento de R$80k, com saving imediato de R$3.000/mês.</div>
+        <div style="margin-top:1rem; padding:0.75rem; background:rgba(16,185,129,0.05); border-radius:8px; border:1px solid rgba(16,185,129,0.15)">
+          <div style="font-family:'Syne',sans-serif; font-size:1.5rem; color:var(--accent3)">R$ 3.000/mês</div>
+          <div style="font-size:0.8rem; color:var(--muted)">saving a partir do Mês 1</div>
+        </div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">⏱️</div>
+        <div class="security-title">ROI de Produtividade</div>
+        <div class="security-desc">Automação do trabalho de 18 dos 20 analistas, recuperando 31.680 horas/ano que serão redirecionadas para expansão comercial e retenção de clientes.</div>
+        <div style="margin-top:1rem; padding:0.75rem; background:rgba(0,212,255,0.05); border-radius:8px; border:1px solid rgba(0,212,255,0.15)">
+          <div style="font-family:'Syne',sans-serif; font-size:1.5rem; color:var(--accent)">31.680h/ano</div>
+          <div style="font-size:0.8rem; color:var(--muted)">horas humanas recuperadas</div>
+        </div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">📈</div>
+        <div class="security-title">ROI de Escalabilidade</div>
+        <div class="security-desc">No cenário de 40.000 tickets/mês, a UCIA gera um saving de R$403.000/mês em comparação à contratação de novos analistas para suprir a mesma demanda.</div>
+        <div style="margin-top:1rem; padding:0.75rem; background:rgba(124,58,237,0.05); border-radius:8px; border:1px solid rgba(124,58,237,0.15)">
+          <div style="font-family:'Syne',sans-serif; font-size:1.5rem; color:#a78bfa">R$ 403.000/mês</div>
+          <div style="font-size:0.8rem; color:var(--muted)">saving no cenário de escala total</div>
+        </div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">🔢</div>
+        <div class="security-title">Custo por Ticket</div>
+        <div class="security-desc">Comparativo de custo unitário demonstra a vantagem exponencial do modelo tecnológico frente ao modelo manual, especialmente na escala.</div>
+        <div style="display:flex; gap:1rem; margin-top:1rem">
+          <div style="flex:1; padding:0.75rem; background:rgba(239,68,68,0.05); border-radius:8px; border:1px solid rgba(239,68,68,0.15); text-align:center">
+            <div style="font-family:'Syne',sans-serif; font-size:1.2rem; color:#ef4444">R$12,12</div>
+            <div style="font-size:0.75rem; color:var(--muted)">Manual / ticket</div>
+          </div>
+          <div style="flex:1; padding:0.75rem; background:rgba(16,185,129,0.05); border-radius:8px; border:1px solid rgba(16,185,129,0.15); text-align:center">
+            <div style="font-family:'Syne',sans-serif; font-size:1.2rem; color:var(--accent3)">R$1,93</div>
+            <div style="font-size:0.75rem; color:var(--muted)">UCIA / ticket</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: GOVERNANÇA -->
+<div class="page" id="page-governanca">
+  <div class="hero">
+    <div class="hero-label">Segurança & Governança</div>
+    <h1 class="hero-title">Pilares de <span>Confiabilidade</span></h1>
+    <p class="hero-sub">Protocolos rigorosos que garantem segurança, conformidade e transparência em toda a operação.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Protocolo V3E — Verificação Visual de Execução</div>
+      <div class="section-line"></div>
+    </div>
+    <div style="background:var(--card); border:1px solid rgba(0,212,255,0.2); border-radius:12px; padding:2rem; position:relative; overflow:hidden;">
+      <div style="position:absolute; top:0; right:0; width:200px; height:200px; background:radial-gradient(circle, rgba(0,212,255,0.06), transparent 70%); pointer-events:none;"></div>
+      <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.15em; color:var(--accent); margin-bottom:1rem">Diferencial Exclusivo</div>
+      <h3 style="font-family:'Syne',sans-serif; font-size:1.3rem; margin-bottom:1rem">A IA não apenas "clica" — ela "enxerga"</h3>
+      <p style="color:var(--muted); max-width:600px; margin-bottom:1.5rem; font-size:0.9rem">Após cada ação executada, um agente de verificação relê a tela do sistema para confirmar se o dado foi gravado corretamente. Isso garera erro zero no ciclo de execução.</p>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:1rem;">
+        <div style="padding:1rem; background:rgba(255,255,255,0.02); border-radius:8px; border:1px solid var(--border)">
+          <div style="font-size:1.5rem; margin-bottom:0.5rem">1️⃣</div>
+          <div style="font-size:0.85rem; font-weight:600; margin-bottom:0.25rem">Ação</div>
+          <div style="font-size:0.8rem; color:var(--muted)">Agente executa operação no sistema</div>
+        </div>
+        <div style="padding:1rem; background:rgba(255,255,255,0.02); border-radius:8px; border:1px solid var(--border)">
+          <div style="font-size:1.5rem; margin-bottom:0.5rem">2️⃣</div>
+          <div style="font-size:0.85rem; font-weight:600; margin-bottom:0.25rem">Verificação</div>
+          <div style="font-size:0.8rem; color:var(--muted)">V3E relê a tela e confirma dados gravados</div>
+        </div>
+        <div style="padding:1rem; background:rgba(255,255,255,0.02); border-radius:8px; border:1px solid var(--border)">
+          <div style="font-size:1.5rem; margin-bottom:0.5rem">3️⃣</div>
+          <div style="font-size:0.85rem; font-weight:600; margin-bottom:0.25rem">Confirmação</div>
+          <div style="font-size:0.8rem; color:var(--muted)">E-mail de confirmação disparado ao cliente</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">Matriz de Segurança</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="security-grid">
+      <div class="security-card">
+        <div class="security-icon">🛡️</div>
+        <div class="security-title">Ambiente Isolado AWS VPC</div>
+        <div class="security-desc">Toda a infraestrutura hospedada em Virtual Private Cloud, isolada da internet pública. Comunicação interna via endpoints privados sem exposição externa.</div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">👤</div>
+        <div class="security-title">Human-in-the-Loop</div>
+        <div class="security-desc">Decisão final em casos críticos permanece com 2 controladores humanos especializados. Garantia de 100% de supervisão em situações que exigem julgamento.</div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">🔑</div>
+        <div class="security-title">Identidade e Rastreabilidade</div>
+        <div class="security-desc">Cada agente possui persona e credenciais únicas de "Administrador de Sistemas". Todas as ações são rastreáveis via logs da Microsoft e do sistema administrativo.</div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">📋</div>
+        <div class="security-title">Shadow Mode para Validação</div>
+        <div class="security-desc">Na Fase 3, a IA salva e-mails em Rascunhos (Drafts) antes do envio, permitindo revisão humana completa. Só avança para automação total após 50 atendimentos sem erros.</div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">🧩</div>
+        <div class="security-title">Camada Anti-Alucinação</div>
+        <div class="security-desc">Filtros de resposta com RAG (Retrieval-Augmented Generation) garantem que a IA responda apenas com base em dados factuais extraídos em tempo real dos sistemas.</div>
+      </div>
+      <div class="security-card">
+        <div class="security-icon">📊</div>
+        <div class="security-title">Audit Trail Completo</div>
+        <div class="security-desc">Banco de dados de log local registra cada "passagem de bastão" entre agentes. Dashboard executivo com taxa de sucesso, horas poupadas e logs de transparência.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <span>UCIA · Unidade Central de Inteligência Artificial</span>
+  <span>Elaborado por Tatiana Malta · Para Diretoria Executiva</span>
+</footer>
+
+<script>
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    event.target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+</script>
+</body>
+</html>
